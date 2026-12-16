@@ -63,9 +63,15 @@ fn args_is_the_builder_it_replaces() {
     );
     // A later value for a name replaces the earlier one, as `Args::set` does.
     assert_eq!(args!(count = 1, count = 2), Args::new().with("count", 2));
-    // Names compare in NFC, as variable names in messages do.
-    let args = args!("cafe\u{301}" = 1);
-    assert_eq!(args.get("caf\u{e9}"), Some(&Value::from(1)));
+    // Precomposed UTF-8 variable names work regardless of the `nfc` feature.
+    let precomposed = args!("čćđšž" = 1);
+    assert_eq!(precomposed.get("čćđšž"), Some(&Value::from(1)));
+    #[cfg(feature = "nfc")]
+    {
+        // Names compare in NFC, as variable names in messages do.
+        let args = args!("cafe\u{301}" = 1);
+        assert_eq!(args.get("caf\u{e9}"), Some(&Value::from(1)));
+    }
 }
 
 #[test]

@@ -12,8 +12,6 @@ mod validate;
 use std::collections::{BTreeSet, HashSet};
 use std::fmt;
 
-use unicode_normalization::UnicodeNormalization;
-
 pub use parser::parse;
 
 /// A parsed message: its declarations, then a pattern or a matcher.
@@ -49,11 +47,11 @@ impl MessageSyntax {
         for declaration in &self.declarations {
             match declaration {
                 Declaration::Input { name, expression } => {
-                    referenced.insert(name.nfc().collect::<String>());
+                    referenced.insert(crate::normalize_nfc(name).into_owned());
                     expression_variables(expression, &mut referenced);
                 }
                 Declaration::Local { name, expression } => {
-                    locals.insert(name.nfc().collect::<String>());
+                    locals.insert(crate::normalize_nfc(name).into_owned());
                     expression_variables(expression, &mut referenced);
                 }
             }
@@ -61,7 +59,12 @@ impl MessageSyntax {
         match &self.body {
             Body::Pattern(pattern) => pattern_variables(pattern, &mut referenced),
             Body::Matcher(matcher) => {
-                referenced.extend(matcher.selectors.iter().map(|name| name.nfc().collect()));
+                referenced.extend(
+                    matcher
+                        .selectors
+                        .iter()
+                        .map(|name| crate::normalize_nfc(name).into_owned()),
+                );
                 for variant in &matcher.variants {
                     pattern_variables(&variant.pattern, &mut referenced);
                 }
@@ -86,7 +89,7 @@ fn pattern_variables(pattern: &Pattern, names: &mut BTreeSet<String>) {
 
 fn expression_variables(expression: &Expression, names: &mut BTreeSet<String>) {
     if let Some(Operand::Variable(name)) = &expression.operand {
-        names.insert(name.nfc().collect());
+        names.insert(crate::normalize_nfc(name).into_owned());
     }
     if let Some(function) = &expression.function {
         option_variables(&function.options, names);
@@ -96,7 +99,7 @@ fn expression_variables(expression: &Expression, names: &mut BTreeSet<String>) {
 fn option_variables(options: &[FunctionOption], names: &mut BTreeSet<String>) {
     for option in options {
         if let Operand::Variable(name) = &option.value {
-            names.insert(name.nfc().collect());
+            names.insert(crate::normalize_nfc(name).into_owned());
         }
     }
 }

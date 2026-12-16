@@ -2,8 +2,6 @@
 
 use std::collections::HashSet;
 
-use unicode_normalization::UnicodeNormalization;
-
 use super::{
     Body, DataModelError, Declaration, Expression, FunctionOption, Key, MessageSyntax, Operand,
     PatternPart,
@@ -30,7 +28,7 @@ pub(super) fn validate(message: &MessageSyntax) -> Result<(), DataModelError> {
                     .keys
                     .iter()
                     .map(|key| match key {
-                        Key::Literal(value) => Some(value.nfc().collect()),
+                        Key::Literal(value) => Some(crate::normalize_nfc(value).into_owned()),
                         Key::CatchAll => None,
                     })
                     .collect();

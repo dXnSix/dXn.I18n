@@ -1,7 +1,5 @@
 //! A recursive descent parser for MessageFormat 2's syntax (`spec/message.abnf`).
 
-use unicode_normalization::UnicodeNormalization;
-
 use super::{
     Attribute, Body, Declaration, Expression, FunctionOption, FunctionRef, Key, Markup, MarkupKind,
     Matcher, MessageSyntax, Operand, ParseError, Pattern, PatternPart, Variant, validate,
@@ -383,8 +381,8 @@ impl Parser<'_> {
         while self.peek().is_some_and(is_name_char) {
             self.pos += self.peek().map_or(0, char::len_utf8);
         }
-        // Names compare in Unicode NFC.
-        let name = self.source[start..self.pos].nfc().collect();
+        // Names compare in Unicode NFC when the `nfc` feature is enabled.
+        let name = crate::normalize_nfc(&self.source[start..self.pos]).into_owned();
         self.skip_bidi();
         Ok(name)
     }

@@ -66,8 +66,17 @@ fn a_matcher_reads_its_selectors_and_every_variant() {
     );
 }
 
+#[cfg(feature = "nfc")]
 #[test]
 fn names_are_in_nfc() {
     // `é` as `e` and a combining accent reads as the composed `é`, as `Args` compares names.
     assert_eq!(arguments("{$cafe\u{301}} {$caf\u{e9}}"), ["caf\u{e9}"]);
+}
+
+#[test]
+fn precomposed_utf8_and_ascii_variable_names_work_without_nfc() {
+    assert_eq!(
+        arguments("{$count} {$čćđšž} {$ime}"),
+        ["count", "ime", "čćđšž"]
+    );
 }

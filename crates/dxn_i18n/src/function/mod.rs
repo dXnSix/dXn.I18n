@@ -9,7 +9,6 @@ use std::fmt;
 use std::sync::{Arc, LazyLock};
 
 use dxn_intl::Locale;
-use unicode_normalization::UnicodeNormalization;
 
 use crate::Value;
 
@@ -292,10 +291,10 @@ impl ResolvedValue for TextValue {
     }
 
     fn select(&self, keys: &[&str]) -> Option<Vec<usize>> {
-        let wanted: String = self.0.nfc().collect();
+        let wanted = crate::normalize_nfc(&self.0);
         Some(
             keys.iter()
-                .position(|key| key.nfc().eq(wanted.chars()))
+                .position(|key| crate::normalize_nfc(key).as_ref() == wanted.as_ref())
                 .into_iter()
                 .collect(),
         )

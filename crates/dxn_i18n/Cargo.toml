@@ -16,7 +16,16 @@ categories = ["internationalization", "localization", "template-engine"]
 # crate and releases it (docs/releasing.md).
 dxn_intl = { git = "https://github.com/dXnSix/dXn.Intl", tag = "v0.1.2" }
 serde_json.workspace = true
-unicode-normalization.workspace = true
+unicode-normalization = { workspace = true, optional = true }
+
+[features]
+default = []
+# Unicode NFC normalization for MF2 variable names, argument lookup, and `:string` selection.
+nfc = ["dep:unicode-normalization"]
+# All 11 non-Gregorian CLDR calendars in `dxn_intl`.
+non-gregorian-calendars = ["dxn_intl/non-gregorian-calendars"]
+# IANA time zone database in `dxn_intl`.
+tz = ["dxn_intl/tz"]
 
 [lints]
 workspace = true
