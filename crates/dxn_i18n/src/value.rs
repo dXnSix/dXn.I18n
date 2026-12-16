@@ -1,9 +1,9 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
 use dxn_intl::{DateTime, Number};
-use unicode_normalization::UnicodeNormalization;
 
 use crate::function::ResolvedValue;
 
@@ -136,18 +136,25 @@ impl Args {
         self
     }
 
-    /// Sets `name` to `value`, replacing what it was. Names compare in Unicode NFC, as
-    /// messages' variable names do.
+    /// Sets `name` to `value`, replacing what it was. Names compare in Unicode NFC when the
+    /// `nfc` feature is enabled, or by direct UTF-8 equality otherwise.
     pub fn set(&mut self, name: impl Into<String>, value: impl Into<Value>) {
-        self.values
-            .insert(name.into().nfc().collect(), value.into());
+        let name = name.into();
+        let key = match crate::normalize_nfc(&name) {
+            Cow::Borrowed(_) => name,
+            Cow::Owned(normalized) => normalized,
+        };
+        self.values.insert(key, value.into());
     }
 
     /// The argument `name`.
     pub fn get(&self, name: &str) -> Option<&Value> {
         self.values
             .get(name)
-            .or_else(|| self.values.get(&name.nfc().collect::<String>()))
+            .or_else(|| match crate::normalize_nfc(name) {
+                Cow::Borrowed(_) => None,
+                Cow::Owned(normalized) => self.values.get(&normalized),
+            })
     }
 
     /// Whether there are no arguments.

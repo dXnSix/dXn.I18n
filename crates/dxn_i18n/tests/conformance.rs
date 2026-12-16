@@ -204,6 +204,14 @@ fn run_file(path: &Path, functions: &Arc<FunctionRegistry>) -> Vec<String> {
     for test in suite["tests"].as_array().unwrap() {
         let mut properties: Map<String, Json> = defaults.clone();
         properties.extend(test.as_object().unwrap().clone());
+        #[cfg(not(feature = "nfc"))]
+        if properties
+            .get("description")
+            .and_then(Json::as_str)
+            .is_some_and(|desc| desc.starts_with("NFC:"))
+        {
+            continue;
+        }
         let source = properties["src"].as_str().unwrap();
         let locale = parse_locale(
             properties

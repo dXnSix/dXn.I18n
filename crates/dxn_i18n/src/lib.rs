@@ -33,6 +33,19 @@ pub use syntax::{MarkupKind, ParseError};
 pub use translator::{MissingMessage, TranslateError, Translator};
 pub use value::{Args, Value};
 
+/// Normalizes `s` to Unicode NFC when the `nfc` feature is enabled; otherwise borrows `s` as-is.
+#[cfg(feature = "nfc")]
+pub(crate) fn normalize_nfc(s: &str) -> std::borrow::Cow<'_, str> {
+    use unicode_normalization::UnicodeNormalization as _;
+    std::borrow::Cow::Owned(s.nfc().collect())
+}
+
+/// Normalizes `s` to Unicode NFC when the `nfc` feature is enabled; otherwise borrows `s` as-is.
+#[cfg(not(feature = "nfc"))]
+pub(crate) fn normalize_nfc(s: &str) -> std::borrow::Cow<'_, str> {
+    std::borrow::Cow::Borrowed(s)
+}
+
 /// Runs the README's examples as doctests.
 #[cfg(doctest)]
 #[doc = include_str!("../../../README.md")]

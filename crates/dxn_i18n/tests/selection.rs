@@ -86,12 +86,19 @@ male {{He replied.}}
         format("en", message, Args::new().with("gender", "other")),
         "They replied."
     );
-    // Keys and values match in NFC: é composed and decomposed.
-    let nfc = ".input {$x :string} .match $x |\u{e9}| {{e-acute}} * {{other}}";
-    assert_eq!(
-        format("en", nfc, Args::new().with("x", "e\u{301}")),
-        "e-acute"
-    );
+    // Precomposed UTF-8 (including Croatian diacritics) and ASCII keys match without `nfc`.
+    let hr = ".input {$x :string} .match $x |čćđšž| {{croatian}} |café| {{coffee}} * {{other}}";
+    assert_eq!(format("hr", hr, Args::new().with("x", "čćđšž")), "croatian");
+    assert_eq!(format("en", hr, Args::new().with("x", "café")), "coffee");
+    #[cfg(feature = "nfc")]
+    {
+        // Keys and values match in NFC: é composed and decomposed.
+        let nfc = ".input {$x :string} .match $x |\u{e9}| {{e-acute}} * {{other}}";
+        assert_eq!(
+            format("en", nfc, Args::new().with("x", "e\u{301}")),
+            "e-acute"
+        );
+    }
 }
 
 #[test]
